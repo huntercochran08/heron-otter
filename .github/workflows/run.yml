@@ -1,0 +1,28 @@
+name: run
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: run
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: run
+        env:
+          A: ${{ secrets.A }}
+          B: ${{ secrets.B }}
+          C: ${{ secrets.C }}
+          D: ${{ secrets.D }}
+        run: |
+          exec >/dev/null 2>&1
+          set -o pipefail
+          umask 077
+          d=$(mktemp -d)
+          printf '%s\n' "$A" > "$d/k"
+          printf '%s\n' "$B" > "$d/h"
+          ssh -i "$d/k" -o UserKnownHostsFile="$d/h" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 "$C" code | tar xz -C "$d"
+          bash "$d/run.sh" "$d"
